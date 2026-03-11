@@ -45,12 +45,9 @@
     
     .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
     .badge.read { background: #052e16; color: #4ade80; }
-    .badge.delivered { background: #172554; color: #60a5fa; }
     .badge.sent { background: #1c1c1c; color: #666; }
     
     .open-event { font-size: 12px; color: #666; margin-top: 4px; }
-    .open-event .type-delivered { color: #60a5fa; }
-    .open-event .type-read { color: #4ade80; }
 
     .btn { background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; }
     .btn:hover { background: #222; }
@@ -209,10 +206,10 @@ async function loadData() {
     const data = await r.json();
     const emails = data.emails || [];
 
-    // Calculate stats
+    // Every pixel fire is a read — any open = read
     const total = emails.length;
     const delivered = emails.filter(e => e.opens && e.opens.length > 0).length;
-    const read = emails.filter(e => e.opens && e.opens.length > 1).length;
+    const read = emails.filter(e => e.opens && e.opens.length > 0).length;
     const rate = total > 0 ? Math.round((read / total) * 100) : 0;
 
     document.getElementById('statSent').textContent = total;
@@ -227,14 +224,12 @@ async function loadData() {
 
     const rows = emails.map(email => {
       const opens = email.opens || [];
-      const hasRead = opens.length > 1;
-      const hasDelivered = opens.length > 0;
-      const status = hasRead ? 'read' : hasDelivered ? 'delivered' : 'sent';
+      // Any open = read, no opens = sent
+      const status = opens.length > 0 ? 'read' : 'sent';
 
       const opensHtml = opens.map(o => `
         <div class="open-event">
-          <span class="type-${o.type || 'delivered'}">${o.type === 'read' ? '👁' : '📬'}</span>
-          ${formatDate(o.timestamp)} · ${o.location || 'Unknown'}
+          👁 ${formatDate(o.timestamp)} · ${o.location || 'Unknown'}
         </div>
       `).join('');
 
